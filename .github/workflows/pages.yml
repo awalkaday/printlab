@@ -1,5 +1,6 @@
 # Puts the workshop online: takes the branch `workshop` of the book's repository, builds it, publishes it.
-# Not active until GitHub Pages is switched on here (Settings > Pages > Source: GitHub Actions).
+# Needs GitHub Pages switched on here (Settings > Pages > Source: GitHub Actions).
+# Two jobs, as in the book's own workflow: the deploy job starts only once the build job's upload is finished.
 name: Publish the workshop
 on:
   workflow_dispatch:            # the "Run workflow" button, after each merge into `workshop`
@@ -12,21 +13,26 @@ permissions:
   id-token: write
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           repository: awalkaday/about-awalkaday-art
           ref: workshop
+      - uses: actions/configure-pages@v5
       - run: python3 build.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
       - id: d
         uses: actions/deploy-pages@v4
